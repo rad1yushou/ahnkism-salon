@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import StaffEditor from '@/components/admin/StaffEditor';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const IMAGE_MAX_SIZE = 5 * 1024 * 1024;
@@ -430,7 +431,17 @@ export default function AdminStaffPage() {
     if (!supabase) return;
     if (!window.confirm(`「${s.name}」を削除しますか？この操作は取り消せません。`)) return;
 
-    // staff_media レコードを先に削除（Storage は施術ギャラリー工程で対応）
+    // Delete the staff row first: private history may prevent deletion via its FK.
+    // Do not remove images or gallery records before that check succeeds.
+    const { data: deleted, error } = await supabase.from('staff').delete().eq('id', s.id).select('id').maybeSingle();
+    if (error || !deleted) {
+      showMessage(error && ['23503', '23001'].includes(error.code)
+        ? '実例などの記録があるスタッフは削除できません。非表示を使用してください。'
+        : `削除失敗: ${error?.message ?? '削除できるスタッフが見つかりません'}`);
+      return;
+    }
+
+    // staff_media レコードを削除（Storage は施術ギャラリー工程で対応）
     await supabase.from('staff_media').delete().eq('staff_slug', s.slug);
 
     // プロフィール画像を Storage から削除
@@ -439,8 +450,6 @@ export default function AdminStaffPage() {
       if (path) await supabase.storage.from(BUCKET).remove([path]);
     }
 
-    const { error } = await supabase.from('staff').delete().eq('id', s.id);
-    if (error) { showMessage(`削除失敗: ${error.message}`); return; }
     showMessage(`${s.name} を削除しました`);
     if (editingId === s.id) cancelEdit();
     await loadData();
@@ -623,7 +632,7 @@ export default function AdminStaffPage() {
       )}
 
       {/* スタッフ一覧 */}
-      {loading ? (
+      {loading && staff.length === 0 ? (
         <p className="text-xs text-stone-400">読み込み中...</p>
       ) : staff.length === 0 ? (
         <p className="text-xs text-stone-400">スタッフデータがありません</p>
@@ -633,7 +642,7 @@ export default function AdminStaffPage() {
             <section key={s.id} className="bg-white border border-stone-200 rounded-lg">
 
               {/* カードヘッダー */}
-              <div className="flex items-center justify-between px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div className="flex items-center gap-3">
                   <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium text-white ${
                     s.is_active ? 'bg-green-500' : 'bg-stone-400'
@@ -654,7 +663,7 @@ export default function AdminStaffPage() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {(() => {
                     const group = staff.filter(m => m.salon_slug === s.salon_slug);
                     const idx = group.findIndex(m => m.id === s.id);
@@ -854,6 +863,7 @@ export default function AdminStaffPage() {
                   </div>
                 </div>
               )}
+              <StaffEditor staffId={s.id} staffName={s.name} staffOptions={staff} />
             </section>
           ))}
         </div>

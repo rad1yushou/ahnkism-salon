@@ -4,6 +4,10 @@ import { SITE } from '@/constants/site';
 import { SALONS } from '@/constants/salons';
 import { MENUS } from '@/constants/menus';
 import { STAFF } from '@/constants/staff';
+import { createPublicSupabaseClient } from '@/lib/supabase/public';
+import { readPublication } from '@/lib/staff-publication';
+
+export const dynamic = 'force-dynamic';
 
 const base = SITE.url;
 const now = new Date();
@@ -42,12 +46,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  const staffPages: MetadataRoute.Sitemap = STAFF.map((s) => ({
+  let staffPages: MetadataRoute.Sitemap = STAFF.map((s) => ({
     url: `${base}/staff/${s.slug}`,
     lastModified: now,
     changeFrequency: 'monthly',
     priority: 0.6,
   }));
+
+  const storyPages: MetadataRoute.Sitemap = [];
+  const staffDb = createPublicSupabaseClient();
+  if (staffDb) {
+    const result = await staffDb.from('staff').select('id, slug, updated_at').eq('is_active', true);
+    if (result.error) throw new Error('Could not load active staff for sitemap');
+    const members = result.data ?? [];
+    staffPages = members.map(s => ({ url: `${base}/staff/${encodeURIComponent(s.slug)}`, lastModified: s.updated_at ? new Date(s.updated_at) : undefined, changeFrequency: 'weekly', priority: 0.7 }));
+    const published = await staffDb.from('staff_page_publications').select('staff_id, content, updated_at');
+    for (const row of published.data ?? []) {
+      const member = members.find(s => s.id === row.staff_id);
+      const content = readPublication(row.content);
+      if (!member || !content) continue;
+      const profileEntry = staffPages.find(p => p.url === `${base}/staff/${encodeURIComponent(member.slug)}`);
+      if (profileEntry && (!member.updated_at || new Date(row.updated_at) > new Date(member.updated_at))) profileEntry.lastModified = new Date(row.updated_at);
+      for (const story of content.cases) storyPages.push({ url: `${base}/staff/${encodeURIComponent(member.slug)}/stories/${story.id}`, lastModified: new Date(row.updated_at), changeFrequency: 'monthly', priority: 0.6 });
+    }
+  }
 
   // ブログ一覧ページ（ルートが実在する店舗のみ）
   const blogListPages: MetadataRoute.Sitemap = Array.from(ALLOWED_SALON_SLUGS).map((slug) => ({
@@ -58,7 +80,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // 公開ブログ記事（Supabase から動的取得）
-  let blogArticlePages: MetadataRoute.Sitemap = [];
+  const blogArticlePages: MetadataRoute.Sitemap = [];
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -96,5 +118,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  return [...staticPages, ...salonPages, ...menuPages, ...staffPages, ...blogListPages, ...blogArticlePages];
+  return [...staticPages, ...salonPages, ...menuPages, ...staffPages, ...storyPages, ...blogListPages, ...blogArticlePages];
 }

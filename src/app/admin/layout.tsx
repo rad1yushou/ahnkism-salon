@@ -83,16 +83,7 @@ export default async function AdminLayout({
     }
   }
 
-  return (
-    <div className="flex min-h-screen bg-stone-50 font-sans">
-      {/* サイドバー */}
-      <aside className="w-52 shrink-0 bg-stone-900 text-stone-300 flex flex-col">
-        {/* ロゴ */}
-        <div className="px-5 py-5 border-b border-stone-700">
-          <p className="text-xs tracking-[0.3em] text-stone-400 mb-0.5">AHNKISM</p>
-          <p className="text-[10px] tracking-widest text-stone-600">管理画面</p>
-        </div>
-
+  const navigation = (<>
         {/* ナビ */}
         <nav className="flex-1 py-4">
           <ul className="space-y-0.5">
@@ -128,11 +119,28 @@ export default async function AdminLayout({
             </button>
           </form>
         </div>
+  </>);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-stone-50 font-sans md:flex-row">
+      <details className="bg-stone-900 text-stone-300 md:hidden">
+        <summary className="cursor-pointer px-4 py-4 text-sm">AHNKISM 管理メニュー</summary>
+        {navigation}
+      </details>
+      {/* サイドバー */}
+      <aside className="hidden w-52 shrink-0 flex-col bg-stone-900 text-stone-300 md:flex">
+        {/* ロゴ */}
+        <div className="px-5 py-5 border-b border-stone-700">
+          <p className="text-xs tracking-[0.3em] text-stone-400 mb-0.5">AHNKISM</p>
+          <p className="text-[10px] tracking-widest text-stone-600">管理画面</p>
+        </div>
+
+        {navigation}
       </aside>
 
       {/* メインコンテンツ */}
       <div className="flex-1 flex flex-col min-w-0">
-        <main className="flex-1 p-6 sm:p-8">
+        <main className="flex-1 p-4 sm:p-8">
           {children}
         </main>
       </div>
