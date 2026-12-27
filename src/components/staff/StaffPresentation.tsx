@@ -97,7 +97,7 @@ export default function StaffPresentation({ member, content, media, alternatives
       })}</div>
     </Container></section>}
     {media.length > 0 && <section className={section}><Container><SectionTitle label="Gallery" title="施術ギャラリー" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{media.slice(0,4).map(m=><StaffMediaView key={m.media_url} media={m} description={`${member.name}の施術ギャラリー`} />)}</div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{media.slice(0,4).map(m=><StaffMediaView key={m.media_url} media={m} description={`${member.name}の施術ギャラリー`} autoPlay />)}</div>
     </Container></section>}
     {hasMenu && <section id={`${sectionPrefix}menu`} className={section+' border-t border-stone-200'}><Container>
       <SectionTitle label="Menu & price" title="内容と条件を確認してから、予約。" />
