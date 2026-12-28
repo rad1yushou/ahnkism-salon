@@ -49,7 +49,7 @@ export async function GET(_request: Request, context: Context) {
     if (error) return dbFailure();
     const content = data?.content ?? emptyContent();
     if (validateContent(content, staffId)) return problem('保存済み資料の形式を確認する必要があります。空欄で上書きせず管理者に連絡してください。', 500);
-    const media = await db.from('staff_media').select('media_url, media_type, alt').eq('staff_slug', staff.slug);
+    const media = await db.from('staff_media').select('media_url, media_type, alt').eq('staff_slug', staff.slug).eq('is_active', true);
     return reply({ content, revision: data?.revision ?? 0, updatedAt: data?.updated_at ?? null, canEdit,
       media: media.error ? [] : (media.data ?? []), mediaUnavailable: !!media.error });
   } catch (error) { return error instanceof Response ? error : dbFailure(); }

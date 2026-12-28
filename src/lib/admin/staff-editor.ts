@@ -8,9 +8,12 @@ export type FieldDefinition = {
   key: string; label: string; group: string;
   kind?: 'short' | 'text' | 'url' | 'urls' | 'date' | 'select';
   help?: string; options?: readonly (readonly [string, string])[];
+  optional?: boolean; maxLength?: number;
 };
 
 export const PROFILE_FIELDS = [
+  { key: 'heroTitle', label: 'ページ冒頭の見出し', group: '冒頭の見出し', optional: true, maxLength: 140, help: '2行程度の短い見出し。改行も表示されます。空欄では公開済みの強みに合わせた初期文を使います。保存後のプレビューで確認できます。' },
+  { key: 'heroLead', label: '見出しの下の説明文', group: '冒頭の見出し', optional: true, maxLength: 500, help: '仕上がりだけでなく、施術を選ぶ考え方を2文程度で。未確認の効果・順位・受付状況は書かないでください。' },
   { key: 'concerns', label: '得意な悩み・相談', group: '専門性と初回相談', help: 'どのような悩みの方に相談してほしいか。' },
   { key: 'strengths', label: '特に得意な施術・強み', group: '専門性と初回相談' },
   { key: 'serviceScope', label: '対応できる施術の範囲', group: '専門性と初回相談', help: '得意分野以外で対応できるカット・カラーなども記入。' },
@@ -42,6 +45,8 @@ export const CASE_FIELDS = [
   { key: 'historicalPrice', label: 'この実例の当時の料金・適用条件', group: '施術と仕上がり', help: '現在の販売価格としては扱いません。未確認なら空欄に。' },
   { key: 'duration', label: '所要時間', kind: 'short', group: '施術と仕上がり' },
   { key: 'mediaUrls', label: '写真・動画のURL', kind: 'urls', group: '素材と掲載許可', help: '1行に1件。既存の公開ギャラリーから選ぶこともできます。ここでは読み込み・公開しません。' },
+  { key: 'beforeImageUrl', label: 'BEFORE：施術前の写真', kind: 'url', group: '素材と掲載許可', optional: true, help: '前後比較を載せる場合のみ指定。同じ実例の写真・動画URLにも含め、AFTERとセットで登録します。順番から前後を自動判定しません。' },
+  { key: 'afterImageUrl', label: 'AFTER：施術後の写真', kind: 'url', group: '素材と掲載許可', optional: true, help: '本人の公開ギャラリーにある写真を指定。BEFOREとは別の写真を選び、仕上げの条件も記入してください。' },
   { key: 'materialNotes', label: '素材の場所・使いたい写真や動画のメモ', group: '素材と掲載許可', help: 'まだURLがない素材はファイル名や保存場所を記録できます。' },
   { key: 'blogUrl', label: '関連する既存ブログのURL', kind: 'url', group: '素材と掲載許可' },
   { key: 'consent', label: '掲載許可の確認状況', kind: 'select', group: '素材と掲載許可', options: [['unconfirmed', '未確認'], ['confirmed', '確認済み'], ['withdrawn', '撤回・掲載不可']] },
@@ -50,8 +55,10 @@ export const CASE_FIELDS = [
   { key: 'consentScope', label: '掲載を許可された範囲・確認方法', group: '素材と掲載許可', help: '例：公式サイトへの写真掲載。お客様の氏名・連絡先は入力しないでください。' },
 ] as const satisfies readonly FieldDefinition[];
 
-export type StaffProfileDraft = Record<typeof PROFILE_FIELDS[number]['key'], string> & { alternativeStaffIds: string[] };
-export type StaffCaseDraft = Record<typeof CASE_FIELDS[number]['key'], string> & { id: string };
+type HeroKey = 'heroTitle' | 'heroLead';
+type PhotoRoleKey = 'beforeImageUrl' | 'afterImageUrl';
+export type StaffProfileDraft = Record<Exclude<typeof PROFILE_FIELDS[number]['key'], HeroKey>, string> & Partial<Record<HeroKey, string>> & { alternativeStaffIds: string[] };
+export type StaffCaseDraft = Record<Exclude<typeof CASE_FIELDS[number]['key'], PhotoRoleKey>, string> & Partial<Record<PhotoRoleKey, string>> & { id: string };
 export type StaffEditorContent = { version: 1; profile: StaffProfileDraft; cases: StaffCaseDraft[] };
 export type StaffEditorSnapshot = { content: StaffEditorContent; revision: number; updatedAt: string | null; canEdit: boolean };
 
@@ -70,6 +77,11 @@ export function isObject(value: unknown): value is Record<string, unknown> {
 function exactKeys(value: Record<string, unknown>, keys: string[]) {
   return Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k));
 }
+function fieldKeys(value: Record<string, unknown>, fields: readonly FieldDefinition[], extra: string[]) {
+  const allowed = [...fields.map(f => f.key), ...extra];
+  const required = [...fields.filter(f => !f.optional).map(f => f.key), ...extra];
+  return Object.keys(value).every(k => allowed.includes(k)) && required.every(k => Object.hasOwn(value, k));
+}
 export function validReference(value: string) {
   if (!value) return true;
   if (/[\s\\\u0000-\u001f]/.test(value) || value.startsWith('//')) return false;
@@ -82,8 +94,9 @@ export function validReference(value: string) {
 function fieldsError(value: Record<string, unknown>, fields: readonly FieldDefinition[]): string | null {
   for (const f of fields) {
     const v = value[f.key];
+    if (f.optional && !Object.hasOwn(value, f.key)) continue;
     if (typeof v !== 'string') return `${f.label}の形式が不正です。`;
-    const max = f.kind === 'short' ? 200 : f.kind === 'urls' ? 5000 : 3000;
+    const max = f.maxLength ?? (f.kind === 'short' ? 200 : f.kind === 'urls' ? 5000 : 3000);
     if (v.length > max) return `${f.label}は${max}文字以内にしてください。`;
     if (f.kind === 'select' && !f.options?.some(([key]) => key === v)) return `${f.label}を選び直してください。`;
     if (f.kind === 'date' && v && (!/^\d{4}-\d{2}-\d{2}$/.test(v) ||
@@ -102,7 +115,7 @@ export function validateContent(value: unknown, staffId?: string): string | null
   if (!isObject(value) || !exactKeys(value, ['version', 'profile', 'cases']) || value.version !== 1 ||
     !isObject(value.profile) || !Array.isArray(value.cases)) return '保存内容の形式が不正です。';
   const p = value.profile;
-  if (!exactKeys(p, [...PROFILE_FIELDS.map(f => f.key), 'alternativeStaffIds'])) return '専門情報の項目が不正です。';
+  if (!fieldKeys(p, PROFILE_FIELDS, ['alternativeStaffIds'])) return '専門情報の項目が不正です。';
   const profileError = fieldsError(p, PROFILE_FIELDS);
   if (profileError) return profileError;
   if (!Array.isArray(p.alternativeStaffIds) || p.alternativeStaffIds.length > 5 ||
@@ -112,7 +125,7 @@ export function validateContent(value: unknown, staffId?: string): string | null
   const ids = new Set<string>();
   for (let i = 0; i < value.cases.length; i++) {
     const c: unknown = value.cases[i];
-    if (!isObject(c) || !exactKeys(c, ['id', ...CASE_FIELDS.map(f => f.key)]) ||
+    if (!isObject(c) || !fieldKeys(c, CASE_FIELDS, ['id']) ||
       typeof c.id !== 'string' || !UUID.test(c.id) || ids.has(c.id)) return `実例${i + 1}の識別情報が不正です。`;
     ids.add(c.id);
     const error = fieldsError(c, CASE_FIELDS);

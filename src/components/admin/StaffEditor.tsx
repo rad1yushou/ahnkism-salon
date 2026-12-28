@@ -175,7 +175,7 @@ export default function StaffEditor({ staffId, staffName, staffOptions }: {
             <summary className="cursor-pointer text-sm font-medium text-stone-800">{group}</summary>
             <div className="mt-4 grid min-w-0 grid-cols-1 gap-4">
               {PROFILE_FIELDS.filter(f => f.group === group).map(f => <Field key={f.key} definition={f}
-                value={content.profile[f.key]} onChange={v => changeProfile(f.key, v)} />)}
+                value={content.profile[f.key] ?? ''} onChange={v => changeProfile(f.key, v)} />)}
               {group === '料金と予約' && <div>
                 <p className="mb-2 text-sm font-medium text-stone-700">紹介先の候補（本人以外・5名まで）</p>
                 <p className="mb-2 text-xs text-stone-500">相談に対応できるか確認した担当者を選びます。空席を保証する表示にはしません。</p>
@@ -213,7 +213,17 @@ export default function StaffEditor({ staffId, staffName, staffOptions }: {
               }} className="rounded border border-stone-200 bg-white p-4" data-case-id={c.id}>
               <summary className="cursor-pointer break-words text-sm font-medium">実例{i + 1}：{c.title || 'タイトル未入力'}</summary>
               <div className="mt-4 space-y-5">
-                {CASE_FIELDS.map(f => <Field key={f.key} definition={f} value={c[f.key]} onChange={v => changeCase(c.id, f.key, v)} />)}
+                {CASE_FIELDS.map(f => <Field key={f.key} definition={f} value={c[f.key] ?? ''} onChange={v => changeCase(c.id, f.key, v)} />)}
+                {media.some(m => m.media_type === 'image') && <div className="grid gap-4 sm:grid-cols-2">{(['beforeImageUrl', 'afterImageUrl'] as const).map(key => <div key={key}>
+                  <label htmlFor={`${key}-${staffId}-${c.id}`} className="mb-2 block text-sm font-medium">{key === 'beforeImageUrl' ? 'BEFOREの写真を選ぶ' : 'AFTERの写真を選ぶ'}</label>
+                  <select id={`${key}-${staffId}-${c.id}`} className={inputClass} value={c[key] ?? ''} onChange={e => {
+                    const url = e.target.value;
+                    const lines = c.mediaUrls.split('\n').map(s => s.trim()).filter(Boolean);
+                    setContent(previous => previous ? { ...previous, cases: previous.cases.map(item => item.id === c.id ? {
+                      ...item, [key]: url, mediaUrls: url && !lines.includes(url) ? [...lines, url].join('\n') : item.mediaUrls,
+                    } : item) } : previous); setNotice('');
+                  }}><option value="">前後を指定しない</option>{c[key] && !media.some(m => m.media_type === 'image' && m.media_url === c[key]) && <option value={c[key]}>登録済みURL（素材の状態を確認してください）</option>}{media.filter(m => m.media_type === 'image').map((m,n) => <option key={m.media_url} value={m.media_url}>{n + 1}. {m.alt || '写真（説明なし）'}</option>)}</select>
+                </div>)}</div>}
                 {media.length > 0 && <div className="space-y-2 text-sm font-medium">
                   <label htmlFor={`gallery-${staffId}-${c.id}`} className="block">既存の公開ギャラリーからURLを追加</label>
                   <select id={`gallery-${staffId}-${c.id}`} className={inputClass} value="" onChange={e => {
