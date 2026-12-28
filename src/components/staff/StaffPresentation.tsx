@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import Container from '@/components/ui/Container';
 import SectionTitle from '@/components/ui/SectionTitle';
 import Button from '@/components/ui/Button';
@@ -7,7 +6,7 @@ import { MENUS } from '@/constants/menus';
 import { staffHero } from '@/constants/staff-headlines';
 import type { StaffMember } from '@/constants/staff';
 import { caseImagePair, referenceLines, safeHref, safeImage, type PublicStaffContent, type PublicCase, type StaffMedia } from '@/lib/staff-publication';
-import StaffMediaView from './StaffMediaView';
+import StaffMediaView, { StaffImage } from './StaffMediaView';
 
 type Props = { member: StaffMember; content: PublicStaffContent | null; media: StaffMedia[]; alternatives: StaffMember[] };
 const paragraph = 'whitespace-pre-line break-words text-sm font-light leading-8 text-stone-600';
@@ -37,7 +36,7 @@ export function StaffBooking({ member, content, compact = false }: Pick<Props, '
 function PhotoPair({ pair, title }: { pair: [StaffMedia, StaffMedia]; title: string }) {
   return <div className="grid aspect-video grid-cols-2 gap-px bg-stone-200" aria-label="施術前と施術後の写真">
     {pair.map((m, i) => <figure key={m.media_url} className="relative min-w-0 bg-stone-100">
-      <Image src={m.media_url} alt={`${i === 0 ? '施術前' : '施術後'}：${m.alt || title}`} fill sizes="(min-width: 640px) 240px, 45vw" className="object-contain" />
+      <StaffImage src={m.media_url} alt={`${i === 0 ? '施術前' : '施術後'}：${m.alt || title}`} fill sizes="(min-width: 640px) 240px, 45vw" className="object-contain" />
       <figcaption className="absolute bottom-0 left-0 right-0 bg-white/90 px-3 py-2 text-center text-[10px] tracking-[0.2em] text-stone-700">{i === 0 ? 'BEFORE / 施術前' : 'AFTER / 施術後'}</figcaption>
     </figure>)}
   </div>;
@@ -73,7 +72,7 @@ export default function StaffPresentation({ member, content, media, alternatives
           <h1 className="whitespace-pre-line break-words text-[clamp(1.65rem,3.3vw,2.65rem)] font-light leading-[1.75] tracking-wide text-stone-800">{hero.title}</h1>
           {hero.lead && <p className="mt-7 whitespace-pre-line break-words text-sm font-light leading-8 text-stone-600">{hero.lead}</p>}
           <div className="mt-8 flex items-center gap-4">
-            {image && <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-t-[48%] bg-stone-100 sm:hidden"><Image src={image} alt={member.name} fill sizes="64px" className="object-cover" /></div>}
+            {image && <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-t-[48%] bg-stone-100 sm:hidden"><StaffImage src={image} alt={member.name} fill sizes="64px" className="object-cover" /></div>}
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-2"><p className="text-2xl font-light tracking-wider text-stone-800">{member.name}</p><p className="text-xs leading-6 text-stone-500">{member.nameKana && <>{member.nameKana} / </>}{member.role}</p></div>
           </div>
           <div className="mt-7 flex flex-wrap items-start gap-3"><StaffBooking member={member} content={content} compact />
@@ -81,7 +80,7 @@ export default function StaffPresentation({ member, content, media, alternatives
           </div>
           {social.length > 0 && <div className="mt-4 flex flex-wrap gap-5">{social.map(s => <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" className="py-2 text-xs tracking-wider text-stone-500 underline underline-offset-4">{s.name} ↗</a>)}</div>}
         </div>
-        {image && <figure className="hidden overflow-hidden rounded-t-[48%] bg-stone-100 sm:block"><div className="relative aspect-[1/1.05]"><Image src={image} alt={member.name} fill sizes="(min-width: 1024px) 350px, 35vw" className="object-cover" priority /></div><figcaption className="flex items-center justify-between gap-3 border-t border-stone-200 bg-stone-100 px-5 py-4"><span className="text-[9px] tracking-[0.14em] text-stone-500">STYLIST PROFILE</span><span className="text-lg font-light tracking-wider text-stone-800">{member.name}</span></figcaption></figure>}
+        {image && <figure className="hidden overflow-hidden rounded-t-[48%] bg-stone-100 sm:block"><div className="relative aspect-[1/1.05]"><StaffImage src={image} alt={member.name} fill sizes="(min-width: 1024px) 350px, 35vw" className="object-cover" priority /></div><figcaption className="flex items-center justify-between gap-3 border-t border-stone-200 bg-stone-100 px-5 py-4"><span className="text-[9px] tracking-[0.14em] text-stone-500">STYLIST PROFILE</span><span className="text-lg font-light tracking-wider text-stone-800">{member.name}</span></figcaption></figure>}
       </div></Container>
     </section>
     {(concerns.length > 0 || hasStories || hasMenu || hasFirstVisit) && <nav aria-label="担当者ページの案内" className="border-y border-stone-200">
