@@ -6,6 +6,7 @@ import { MENUS } from '@/constants/menus';
 import { STAFF } from '@/constants/staff';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { readPublication } from '@/lib/staff-publication';
+import { getPublicCatalog } from '@/lib/products/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -118,5 +119,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  return [...staticPages, ...salonPages, ...menuPages, ...staffPages, ...storyPages, ...blogListPages, ...blogArticlePages];
+  const catalog = await getPublicCatalog();
+  const productPages: MetadataRoute.Sitemap = catalog.content.products.length ? [
+    { url: `${base}/products`, lastModified: catalog.updatedAt ? new Date(catalog.updatedAt) : undefined, changeFrequency: 'weekly', priority: 0.7 },
+    ...catalog.content.products.map(p => ({ url: `${base}/products/${p.id}`, lastModified: catalog.updatedAt ? new Date(catalog.updatedAt) : undefined, changeFrequency: 'monthly' as const, priority: 0.6 })),
+  ] : [];
+  return [...productPages, ...staticPages, ...salonPages, ...menuPages, ...staffPages, ...storyPages, ...blogListPages, ...blogArticlePages];
 }

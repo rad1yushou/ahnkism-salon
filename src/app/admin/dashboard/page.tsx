@@ -12,6 +12,7 @@ const FALLBACK_QUICK_LINKS: QuickLink[] = [
   { href: '/admin/images', label: '画像管理', icon: '🖼', desc: 'ヒーロー・ピックアップ画像の管理' },
   { href: '/admin/salons', label: '店舗管理', icon: '🏠', desc: '店舗情報の編集' },
   { href: '/admin/menus', label: 'メニュー管理', icon: '✂', desc: 'メニュー・料金・FAQの編集' },
+  { href: '/admin/products', label: '商品管理', icon: '◇', desc: '商品・ブランド・カテゴリの下書きと公開' },
   { href: '/admin/staff', label: 'スタッフ管理', icon: '👤', desc: 'スタッフプロフィールの編集' },
   { href: '/admin/reasons', label: '選ばれる理由管理', icon: '★', desc: 'トップページ「選ばれる理由」の編集' },
   { href: '/admin/results', label: '施術実績管理', icon: '◈', desc: 'トップページ「施術実績」の編集' },

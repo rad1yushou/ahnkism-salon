@@ -20,6 +20,7 @@ const FOOTER_LINKS = [
       { href: '/menu/color', label: 'カラー' },
       { href: '/menu/korean-hair', label: 'パーフェクト艶カラー' },
       { href: '/menu/eyelash', label: 'まつ毛エクステ' },
+      { href: '/products', label: '商品' },
     ],
   },
   {

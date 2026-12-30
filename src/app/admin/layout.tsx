@@ -22,6 +22,7 @@ const FALLBACK_NAV: NavItem[] = [
   { nav_key: 'salon_lp',      href: '/admin/salon-lp',      label: '店舗LP',         icon: '◈' },
   { nav_key: 'blogs',         href: '/admin/blogs',         label: 'ブログ管理',     icon: '✏' },
   { nav_key: 'menus',         href: '/admin/menus',         label: 'メニュー管理',   icon: '✂' },
+  { nav_key: 'products', href: '/admin/products', label: '商品管理', icon: '◇' },
   { nav_key: 'staff',         href: '/admin/staff',         label: 'スタッフ管理',   icon: '👤' },
   { nav_key: 'reasons',       href: '/admin/reasons',       label: '選ばれる理由',   icon: '★' },
   { nav_key: 'results',       href: '/admin/results',       label: '施術実績',       icon: '◈' },
